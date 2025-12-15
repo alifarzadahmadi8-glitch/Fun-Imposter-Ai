@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Word Imposter</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    background: #0f172a;
+    color: white;
+}
+.screen {
+    display: none;
+    padding: 20px;
+    max-width: 700px;
+    margin: auto;
+}
+.screen.active {
+    display: block;
+}
+h1, h2 {
+    text-align: center;
+}
+button {
+    width: 100%;
+    padding: 15px;
+    margin: 8px 0;
+    font-size: 18px;
+    border-radius: 12px;
+    border: none;
+    background: #22c55e;
+    color: black;
+    font-weight: bold;
+}
+button.secondary {
+    background: #334155;
+    color: white;
+}
+input {
+    width: 100%;
+    padding: 12px;
+    font-size: 18px;
+    margin: 6px 0;
+    border-radius: 10px;
+    border: none;
+}
+.category {
+    padding: 14px;
+    border: 2px solid #334155;
+    border-radius: 10px;
+    margin: 8px 0;
+    text-align: center;
+}
+.category.active {
+    border-color: #22c55e;
+    background: #14532d;
+}
+.word-box {
+    font-size: 28px;
+    padding: 30px;
+    border: 2px solid #22c55e;
+    border-radius: 14px;
+    text-align: center;
+    margin-top: 20px;
+}
+.hidden {
+    letter-spacing: 3px;
+    opacity: 0.7;
+}
+</style>
+</head>
+
+<body>
+
+<!-- MENU -->
+<div id="menu" class="screen active">
+    <h1>WORD IMPOSTER</h1>
+    <button onclick="go('setup')">New Game</button>
+</div>
+
+<!-- SETUP -->
+<div id="setup" class="screen">
+    <h2>Players (4–20)</h2>
+    <input id="playerCount" type="number" min="4" max="20" value="6">
+
+    <h2>Imposters (1–2)</h2>
+    <input id="imposterCount" type="number" min="1" max="2" value="1">
+
+    <h2>Select Category</h2>
+    <div id="categoryList"></div>
+
+    <button onclick="startGame()">Start Game</button>
+    <button class="secondary" onclick="go('menu')">Back</button>
+</div>
+
+<!-- HANDOVER -->
+<div id="handover" class="screen">
+    <h2 id="handoverText"></h2>
+    <p class="hidden">SCREEN HIDDEN</p>
+    <button onclick="reveal()">Reveal</button>
+</div>
+
+<!-- REVEAL -->
+<div id="reveal" class="screen">
+    <h2 id="playerTitle"></h2>
+    <div id="wordBox" class="word-box"></div>
+    <button onclick="next()">Hide & Pass</button>
+</div>
+
+<!-- END -->
+<div id="end" class="screen">
+    <h1>Game Time</h1>
+    <p>Discuss and find the imposter(s).</p>
+    <button onclick="go('menu')">New Game</button>
+</div>
+
+<script>
+/* ---------------- CATEGORIES ---------------- */
+
+const categories = {
+
+"Football Players (100)": [
+"Lionel Messi","Cristiano Ronaldo","Neymar","Kylian Mbappe","Erling Haaland",
+"Mohamed Salah","Kevin De Bruyne","Luka Modric","Karim Benzema","Harry Kane",
+"Robert Lewandowski","Luis Suarez","Antoine Griezmann","Son Heung-min","Sadio Mane",
+"Riyad Mahrez","N'Golo Kante","Paul Pogba","Casemiro","Rodri",
+"Jude Bellingham","Bukayo Saka","Phil Foden","Marcus Rashford","Pedri",
+"Gavi","Jamal Musiala","Victor Osimhen","Vinicius Jr","Federico Valverde",
+"Achraf Hakimi","Alphonso Davies","Virgil van Dijk","Ruben Dias","Thibaut Courtois",
+"Manuel Neuer","Alisson","Ederson","Ter Stegen","Jan Oblak",
+"Olivier Giroud","Paulo Dybala","Zlatan Ibrahimovic","Edinson Cavani","Toni Kroos",
+"Xavi","Iniesta","Sergio Ramos","Pique","Thiago Silva",
+"Ronaldinho","Ronaldo Nazario","Kaka","David Beckham","Wayne Rooney",
+"Steven Gerrard","Frank Lampard","Didier Drogba","Yaya Toure","Samuel Eto'o",
+"Arjen Robben","Franck Ribery","Marco Reus","Mesut Ozil","Di Maria",
+"Iker Casillas","Buffon","Pirlo","Totti","Del Piero",
+"Roberto Carlos","Cafu","Xabi Alonso","Fernando Torres","Raul"
+],
+
+"Marvel Superheroes": [
+"Iron Man","Captain America","Thor","Hulk","Black Widow","Hawkeye","Spider-Man",
+"Doctor Strange","Scarlet Witch","Vision","Black Panther","Ant-Man","Wasp",
+"Falcon","Winter Soldier","Star-Lord","Gamora","Drax","Rocket","Groot",
+"Loki","Nick Fury","Captain Marvel","Shang-Chi","Moon Knight",
+"Daredevil","Punisher","Deadpool","Wolverine","Professor X",
+"Magneto","Cyclops","Storm","Jean Grey","Beast",
+"Blade","Ghost Rider","She-Hulk","Ms. Marvel","Kate Bishop"
+],
+
+"Anime Characters": [
+"Goku","Vegeta","Naruto","Sasuke","Luffy","Zoro","Sanji","Ichigo","Levi","Eren",
+"Mikasa","Light","L","Tanjiro","Nezuko","Gojo","Sukuna","Itachi","Kakashi",
+"Saitama","Genos","Edward","Alphonse","Gon","Killua","Hisoka","Kurapika",
+"Asta","Yuno","Deku","Bakugo","Todoroki","All Might","Erwin","Armin","Reiner"
+],
+
+"Video Game Characters": [
+"Mario","Luigi","Link","Zelda","Kratos","Atreus","Master Chief","Lara Croft",
+"Nathan Drake","Ezio","Altair","Geralt","Ciri","Arthur Morgan","John Marston",
+"CJ","Trevor","Cloud","Sephiroth","Tifa","Sonic","Shadow","Pikachu","Charizard",
+"Kirby","Samus","Mega Man","Aloy","Ellie","Joel","Kratos","Snake","Ryu","Ken"
+],
+
+"Famous Countries": [
+"Canada","USA","Mexico","Brazil","Argentina","UK","France","Germany","Italy","Spain",
+"Portugal","Netherlands","Belgium","Switzerland","Sweden","Norway","Denmark",
+"Finland","Turkey","Saudi Arabia","UAE","Qatar","India","Pakistan","China",
+"Japan","South Korea","Australia","New Zealand","South Africa","Egypt",
+"Morocco","Nigeria","Ghana","Senegal","Tunisia"
+]
+
+};
+
+/* ---------------- GAME STATE ---------------- */
+
+let selectedCategory = null;
+let players = 6;
+let imposters = 1;
+let roles = [];
+let word = "";
+let current = 1;
+
+/* ---------------- SETUP UI ---------------- */
+
+const categoryList = document.getElementById("categoryList");
+
+for (let c in categories) {
+    const div = document.createElement("div");
+    div.className = "category";
+    div.innerText = c;
+    div.onclick = () => {
+        document.querySelectorAll(".category").forEach(x => x.classList.remove("active"));
+        div.classList.add("active");
+        selectedCategory = c;
+    };
+    categoryList.appendChild(div);
+}
+
+function go(id) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+}
+
+/* ---------------- GAME LOGIC ---------------- */
+
+function startGame() {
+    players = parseInt(playerCount.value);
+    imposters = parseInt(imposterCount.value);
+
+    if (!selectedCategory) {
+        alert("Select a category");
+        return;
+    }
+
+    if (imposters > 2 || imposters >= players) {
+        alert("Invalid imposter count");
+        return;
+    }
+
+    const list = categories[selectedCategory];
+    word = list[Math.floor(Math.random() * list.length)];
+
+    roles = Array(players).fill("CREWMATE");
+    let picked = [];
+
+    while (picked.length < imposters) {
+        let r = Math.floor(Math.random() * players);
+        if (!picked.includes(r)) {
+            picked.push(r);
+            roles[r] = "IMPOSTER";
+        }
+    }
+
+    current = 1;
+    updateHandover();
+    go("handover");
+}
+
+function updateHandover() {
+    handoverText.innerText = "Pass to Player " + current;
+}
+
+function reveal() {
+    playerTitle.innerText = "Player " + current;
+    wordBox.innerText = roles[current - 1] === "IMPOSTER"
+        ? "YOU ARE THE IMPOSTER"
+        : word;
+    go("reveal");
+}
+
+function next() {
+    current++;
+    if (current > players) {
+        go("end");
+    } else {
+        updateHandover();
+        go("handover");
+    }
+}
+</script>
+
+</body>
+</html>
